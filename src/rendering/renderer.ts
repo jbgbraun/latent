@@ -202,6 +202,22 @@ export class Renderer {
     return this.pausedAt
   }
 
+  // ── Audio export helpers ──────────────────────────────────────────────────
+
+  /** Start the synth if not already started, wire clip audio, return the
+   *  MediaStream that captures all audio output for video export. */
+  async ensureAudioStarted(): Promise<void> {
+    if (!this.synthStarted) {
+      this.synthStarted = true
+      await this.synth.start()
+      this.videoFrames?.initSynthAudio(this.synth)
+    }
+  }
+
+  getAudioRecordStream(): MediaStream | null {
+    return this.synth.getRecordStream()
+  }
+
   private rafLoop(): void {
     const tick = () => {
       if (!this.isPlaying) return

@@ -2,7 +2,7 @@ import React from 'react'
 import type { Renderer } from '../rendering/renderer'
 import { exportPNG } from '../export/png-exporter'
 import { exportVideo } from '../export/video-exporter'
-import type { ExportProgress } from '../export/video-exporter'
+import type { ExportProgress, ExportQuality } from '../export/video-exporter'
 
 const PRESETS = [
   { label: '16:9', w: 1280, h: 720  },
@@ -37,7 +37,7 @@ export function Toolbar({
     }
   }
 
-  const handleExportMP4 = async () => {
+  const handleExportVideo = async (quality: ExportQuality) => {
     if (!renderer || !canvas) return
     abortRef.current = new AbortController()
     try {
@@ -46,9 +46,10 @@ export function Toolbar({
         canvas,
         (p) => onExportProgress(p.done ? null : p),
         abortRef.current.signal,
+        quality,
       )
     } catch (e) {
-      console.error('[ExportMP4]', e)
+      console.error('[ExportVideo]', e)
     } finally {
       onExportProgress(null)
     }
@@ -88,9 +89,16 @@ export function Toolbar({
           ✕ Cancel
         </button>
       ) : (
-        <button className="btn primary" onClick={handleExportMP4}>
-          ↓ MP4
-        </button>
+        <>
+          <button className="btn primary" onClick={() => handleExportVideo('standard')}
+            title="H.264 MP4 with audio, 20 Mbps — real-time recording">
+            ↓ MP4
+          </button>
+          <button className="btn" onClick={() => handleExportVideo('hq')}
+            title="VP9 WebM with audio, 50 Mbps — import to Premiere / FCPX / convert to ProRes">
+            ↓ HQ
+          </button>
+        </>
       )}
     </div>
   )

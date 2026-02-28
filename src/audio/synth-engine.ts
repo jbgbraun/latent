@@ -13,6 +13,7 @@ export class SynthEngine {
   private masterGain: GainNode | null = null
   private sweepFilter: BiquadFilterNode | null = null
   private clipGain: GainNode | null = null   // clip audio input point
+  private recordDest: MediaStreamAudioDestinationNode | null = null
   private _started = false
 
   // ── Start ────────────────────────────────────────────────────────────────
@@ -85,6 +86,12 @@ export class SynthEngine {
     this.clipGain.connect(clipDry)      // dry: unfiltered, direct
     this.clipGain.connect(reverbIn)     // wet: reverb send (reverb tail stays dark)
 
+    // ── Recording tap — capture compressor output (drone + reverb) + clip dry
+    // This is the stream used during video export to record audio alongside canvas.
+    this.recordDest = ctx.createMediaStreamDestination()
+    compressor.connect(this.recordDest)   // drone + reverb tail
+    clipDry.connect(this.recordDest)      // clip audio dry path
+
     // ── Drone voices — C minor (C1 sub | C2 | Eb2 | G2 | Bb2 | Eb3) ──────
     const voices = [
       { f: 32.70,  g: 0.28, d:  0, lf: 0.031, ld: 0.25 },   // C1  sub bass
@@ -141,6 +148,14 @@ export class SynthEngine {
     node.connect(this.clipGain)
   }
 
+  // ── Audio capture stream for video export ────────────────────────────────
+  // Returns a MediaStream that captures all audio output (drone + clips).
+  // Only available after start() has been called.
+
+  getRecordStream(): MediaStream | null {
+    return this.recordDest?.stream ?? null
+  }
+
   // ── Transition hook — open filter during glitch (0 = idle, 1 = peak) ────
 
   setTransitionIntensity(t: number): void {
@@ -170,6 +185,7 @@ export class SynthEngine {
     this.masterGain  = null
     this.sweepFilter = null
     this.clipGain    = null
+    this.recordDest  = null
     this._started    = false
   }
 }
